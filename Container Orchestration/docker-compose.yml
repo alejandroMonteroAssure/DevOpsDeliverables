@@ -1,0 +1,60 @@
+version: "3.9"
+services:
+  postgres:
+    env_file: [.env]
+    build:
+      context: .
+      dockerfile: Dockerfile.bd
+    container_name: postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "${POSTGRES_PORT}:5432"
+    volumes:
+      - pgdata18:/var/lib/postgresql
+    networks: [microservicesnet]
+  users:
+    build:
+      context: ./users
+      dockerfile: Dockerfile.users
+    container_name: users
+    depends_on:
+      postgres:
+        condition: service_started
+    ports:
+      - "50051:50051"
+    networks: [microservicesnet]
+  tasks:
+    build:
+      context: ./tasks
+      dockerfile: Dockerfile.tasks
+    container_name: tasks
+    depends_on:
+      postgres:
+        condition: service_started
+      users:
+        condition: service_started
+    ports:
+      - "50052:50052"
+    networks: [microservicesnet]
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile.api
+    container_name: gateway
+    depends_on:
+      users:
+        condition: service_started
+      tasks:
+        condition: service_started
+    ports:
+      - "3000:3000"
+    networks: [microservicesnet]
+  
+networks:
+  microservicesnet:
+
+volumes:
+  pgdata18:
